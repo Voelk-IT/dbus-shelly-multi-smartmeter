@@ -148,10 +148,14 @@ Zum Einschalten in `/data/dbus-shelly-multi/config.json` unter `settings` den We
 
 ## Stand
 
-Der Treiber ist mit simulierten Shellys und Victrons `velib_python` auf einem Test-D-Bus
-geprüft, einschließlich der Bedienung über den D-Bus-Dienst des Menüs. Die Menüseiten der
-klassischen und der neuen Oberfläche sind auf Syntax geprüft und mit Victrons Compiler
-übersetzt, aber noch nicht auf einem GX-Gerät gelaufen.
+- **Auf einem GX-Gerät gelaufen:** Venus OS v3.80~39 mit der klassischen Oberfläche und einem
+  Shelly 3EM (Gen1). Menü, Verbindungstest, Speichern und der virtuelle Zähler in der
+  Geräteliste funktionieren dort.
+- **Mit simulierten Shellys geprüft:** Gen2/Gen3-Geräte (Pro 3EM, Pro EM), Ausfall und Rückkehr
+  eines Shelly, kWh-Zählung, mit Victrons `velib_python` auf einem Test-D-Bus.
+- **Noch nicht auf einem Gerät gelaufen:** das Plugin der neuen Oberfläche (gui-v2) und das
+  Verhalten zusammen mit ESS.
+
 Rückmeldungen aus echten Anlagen sind willkommen, am besten als Issue.
 
 ## Lizenz und Haftung
