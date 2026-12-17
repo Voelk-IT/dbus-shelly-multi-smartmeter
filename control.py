@@ -357,7 +357,12 @@ class MenuControl:
         v = self.virtuals[j]
         field = rest[0]
         if field == 'Name':
+            fresh = not self.virtual_used(j)
             v['name'] = str(value)[:40]
+            if fresh and v['name'].strip() and not v['members']:
+                # neuer virtueller Zaehler: zunaechst alle eingetragenen Shellys addieren,
+                # damit er nicht leer ist; auf der Seite laesst sich das aendern
+                v['members'] = {i: 1 for i in range(METER_SLOTS) if self.meter_used(i)}
         elif field == 'Role':
             v['role'] = VIRTUAL_ROLES[self._num(value, 0, 2)]
         elif field == 'Instance':

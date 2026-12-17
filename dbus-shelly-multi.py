@@ -32,7 +32,7 @@ sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
 import requests
 from requests.auth import HTTPBasicAuth, HTTPDigestAuth
 
-VERSION = '1.3.2'
+VERSION = '1.3.3'
 BASE_DIR = os.path.dirname(os.path.realpath(__file__))
 CONFIG_FILE = os.path.join(BASE_DIR, 'config.json')
 STATE_FILE = os.path.join(BASE_DIR, 'state.json')
@@ -205,7 +205,7 @@ def validate_config(new, old):
             seen.add(mid)
             members.append({'meter': mid, 'factor': -1 if float(mem.get('factor', 1)) < 0 else 1})
         if not members:
-            raise ValueError('%s: mindestens einen Shelly-Zähler auswählen' % name)
+            raise ValueError('„%s“ hat keinen Shelly. Dort bei einem Shelly „+ addieren“ wählen' % name)
         inst = _int(v.get('instance', 40), 1, 255, name + ' - Geräte-Instanz')
         enabled = bool(v.get('enabled', True))
         if enabled:
