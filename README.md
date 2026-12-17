@@ -8,6 +8,10 @@ Der Treiber liest beliebig viele Shelly-Zähler im Netzwerk aus und rechnet sie 
 AC-Last erscheinen. Eingerichtet wird alles über eine Weboberfläche. Es muss keine Datei
 von Hand bearbeitet werden, IP-Adressen und Zuordnungen sind nirgends fest im Code hinterlegt.
 
+![Übersicht der Weboberfläche mit zwei virtuellen Zählern und drei Shellys](docs/uebersicht.png)
+
+*Weboberfläche mit Beispieldaten: oben die virtuellen Zähler, darunter die einzelnen Shellys mit Live-Werten.*
+
 ## Wofür ist das gut?
 
 - Der Hausanschluss wird nicht an einer Stelle gemessen, sondern an mehreren
@@ -58,6 +62,10 @@ dabei erhalten. Anschließend `/data/dbus-shelly-multi/restart.sh` ausführen.
    abgezogen werden sollen.
 3. **Speichern und übernehmen**: schreibt die Konfiguration und startet den Dienst neu
    (rund zwei Sekunden ohne Werte).
+
+| Shelly hinzufügen | Virtuellen Zähler zusammenstellen |
+|---|---|
+| ![Dialog zum Hinzufügen eines Shelly mit Verbindungstest](docs/shelly-hinzufuegen.png) | ![Dialog für einen virtuellen Zähler mit Auswahl der Shellys und Vorzeichen](docs/virtueller-zaehler.png) |
 
 ## Verwendung mit ESS
 
