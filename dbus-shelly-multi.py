@@ -32,7 +32,7 @@ sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
 import requests
 from requests.auth import HTTPBasicAuth, HTTPDigestAuth
 
-VERSION = '1.3.1'
+VERSION = '1.3.2'
 BASE_DIR = os.path.dirname(os.path.realpath(__file__))
 CONFIG_FILE = os.path.join(BASE_DIR, 'config.json')
 STATE_FILE = os.path.join(BASE_DIR, 'state.json')

@@ -41,7 +41,7 @@ MbPage {
 		}
 
 		MbItemText {
-			text: "Virtuelle Zähler (Summe mehrerer Shellys) - Eintrag auswählen, dann drücken"
+			text: "Virtuelle Zähler (Summen)"
 			show: root.running
 		}
 

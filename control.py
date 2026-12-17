@@ -189,7 +189,7 @@ class MenuControl:
         now_v = {v['slot']: v for v in now['virtuals'] if v.get('slot') is not None}
         dirty = now != self.saved
         b['/Dirty'] = 1 if dirty else 0
-        b['/Status'] = self.status or ('Ungespeicherte Änderungen' if dirty else 'Bereit')
+        b['/Status'] = self.status or ('Noch nicht gespeichert: „Änderungen übernehmen“ drücken' if dirty else 'Bereit')
         b['/Settings/PollIntervalMs'] = self.interval
         b['/Apply'] = 0
         b['/Discard'] = 0
