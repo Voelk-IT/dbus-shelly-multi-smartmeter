@@ -85,6 +85,13 @@ mit dem zweiten. In der neuen Oberfläche sind die Seiten gleich aufgebaut.
 3. Zurück auf der ersten Seite **Änderungen übernehmen** drücken. Erst dann wird gespeichert;
    der Dienst startet neu und liefert rund zwei Sekunden keine Werte.
 
+| Übersicht | Shelly einrichten | Virtuellen Zähler zusammenstellen |
+|---|---|---|
+| ![Menü Shelly-Zähler mit virtuellen Zählern und Shellys](docs/gx-menue-uebersicht.png) | ![Menüseite eines Shelly mit IP-Adresse, Verbindungstest und Messart](docs/gx-menue-shelly.png) | ![Menüseite eines virtuellen Zählers mit Auswahl der Shellys](docs/gx-menue-virtueller-zaehler.png) |
+
+*Schemadarstellung des Menüs in der klassischen Oberfläche mit Beispieldaten, gekürzt und
+keine Aufnahme vom Gerät. Auf dem GX-Gerät wird die Liste gescrollt.*
+
 Hinter jedem Eintrag steht der aktuelle Zustand: die Leistung in Watt, `frei`, `geändert`
 (noch nicht übernommen), `aus`, `offline` oder `abgemeldet`.
 
