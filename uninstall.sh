@@ -10,11 +10,20 @@ pkill -f "supervise $DAEMON_NAME" 2>/dev/null
 pkill -f "$SCRIPT_DIR/dbus-shelly-multi.py" 2>/dev/null
 [ -f /data/rc.local ] && sed -i "\|$SCRIPT_DIR/install.sh|d" /data/rc.local
 
+RESTART_GUI=0
+if [ -L "/data/apps/enabled/$DAEMON_NAME" ] || [ -L "/data/apps/available/$DAEMON_NAME" ]; then
+    rm -f "/data/apps/enabled/$DAEMON_NAME" "/data/apps/available/$DAEMON_NAME"
+    RESTART_GUI=1
+fi
+
 if [ -f "$QML_DIR/PageSettings.qml" ] && grep -q "dbus-shelly-multi BEGIN" "$QML_DIR/PageSettings.qml"; then
     [ -x /opt/victronenergy/swupdate-scripts/remount-rw.sh ] && /opt/victronenergy/swupdate-scripts/remount-rw.sh
     python3 "$SCRIPT_DIR/menu-patch.py" remove "$QML_DIR/PageSettings.qml"
     rm -f "$QML_DIR/PageSettingsShellyMulti.qml" "$QML_DIR/PageShellyMultiMeter.qml" \
           "$QML_DIR/PageShellyMultiVirtual.qml" "$QML_DIR/PageSettings.qml.shellymulti-orig"
+    RESTART_GUI=1
+fi
+if [ $RESTART_GUI -eq 1 ]; then
     if [ -e /service/gui ]; then svc -t /service/gui; elif [ -e /service/start-gui ]; then svc -t /service/start-gui; fi
 fi
 echo "Deinstalliert."

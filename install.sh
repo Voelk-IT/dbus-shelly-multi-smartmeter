@@ -1,5 +1,5 @@
 #!/bin/bash
-# Richtet dbus-shelly-multi ein: Dienst, Menue im GX-Geraet (klassische Oberflaeche)
+# Richtet dbus-shelly-multi ein: Dienst, Menue im GX-Geraet (klassische und neue Oberflaeche)
 # und Autostart nach Firmware-Updates (ueber /data/rc.local).
 SCRIPT_DIR=$( cd -- "$( dirname -- "${BASH_SOURCE[0]}" )" &> /dev/null && pwd )
 DAEMON_NAME=${SCRIPT_DIR##*/}
@@ -35,15 +35,37 @@ install_menu() {
     [ -f "$QML_DIR/PageSettings.qml.shellymulti-orig" ] || cp "$QML_DIR/PageSettings.qml" "$QML_DIR/PageSettings.qml.shellymulti-orig"
     python3 "$SCRIPT_DIR/menu-patch.py" add "$QML_DIR/PageSettings.qml" || return
 
-    # Oberflaeche neu starten, damit der Menuepunkt erscheint
+    RESTART_GUI=1
+    echo "Klassische Oberflaeche: Einstellungen -> Shelly-Zaehler (ganz unten)"
+}
+
+# --- Neue Oberflaeche (gui-v2): Plugin unter Einstellungen -> Integrationen -> UI Plugins
+# Der App-Ordner ist gx-app/, die Plugin-Dateien liegen in gx-app/gui-v2/.
+# Es liegen zwei Fassungen bei, die Oberflaeche nimmt die zu ihrer Version passende:
+#   ShellyMulti.json             gui-v2 bis 1.4.0
+#   VoelkSolar.ShellyMulti.json  gui-v2 ab 1.4.1 (Victron.GuiPlugins)
+install_plugin() {
+    [ -d /opt/victronenergy/gui-v2 ] || return
+    mkdir -p /data/apps/available /data/apps/enabled
+    if [ "$(readlink /data/apps/enabled/$DAEMON_NAME 2>/dev/null)" != "/data/apps/available/$DAEMON_NAME" ]; then
+        ln -sfn "$SCRIPT_DIR/gx-app" "/data/apps/available/$DAEMON_NAME"
+        ln -sfn "/data/apps/available/$DAEMON_NAME" "/data/apps/enabled/$DAEMON_NAME"
+        RESTART_GUI=1
+        echo "Neue Oberflaeche: Einstellungen -> Integrationen -> UI Plugins -> Shelly-Zaehler"
+    fi
+}
+
+RESTART_GUI=0
+install_menu
+install_plugin
+if [ $RESTART_GUI -eq 1 ]; then
+    # Oberflaeche neu starten, damit die Menuepunkte erscheinen
     if [ -e /service/gui ]; then
         svc -t /service/gui
     elif [ -e /service/start-gui ]; then
         svc -t /service/start-gui
     fi
-    echo "Menue eingebaut: Einstellungen -> Shelly-Zaehler (ganz unten)"
-}
-install_menu
+fi
 
 # --- nach Firmware-Updates wieder einrichten -------------------------------
 filename=/data/rc.local

@@ -5,8 +5,8 @@ ein Projekt von [Völk-Solar](https://voelk-solar.de).**
 
 Der Treiber liest mehrere Shelly-Zähler im Netzwerk aus und rechnet sie zu
 **virtuellen Zählern** zusammen, die im GX-Gerät als Netzzähler, PV-Wechselrichter oder
-AC-Last erscheinen. Eingerichtet wird alles direkt im Menü des GX-Geräts unter
-**Einstellungen → Shelly-Zähler**. Es muss keine Datei von Hand bearbeitet werden,
+AC-Last erscheinen. Eingerichtet wird alles direkt im Menü des GX-Geräts, in der
+klassischen wie in der neuen Oberfläche. Es muss keine Datei von Hand bearbeitet werden,
 IP-Adressen und Zuordnungen sind nirgends fest im Code hinterlegt.
 
 ## Wofür ist das gut?
@@ -21,7 +21,6 @@ IP-Adressen und Zuordnungen sind nirgends fest im Code hinterlegt.
 ## Funktionen
 
 - Bis zu 8 Shellys und 4 virtuelle Zähler, einstellbar im GX-Menü
-  (Touch-Display, Remote Console und VRM)
 - „Verbindung testen“ zeigt Modell und Messkanäle des Shelly
 - Unterstützte Geräte:
   - Gen2/Gen3 dreiphasig: Shelly Pro 3EM, Shelly 3EM-63
@@ -36,10 +35,19 @@ IP-Adressen und Zuordnungen sind nirgends fest im Code hinterlegt.
 
 ## Voraussetzungen
 
-- Venus OS mit der **klassischen Oberfläche** (Classic UI, gui-v1). Das Menü wird dort in
-  die Einstellungen eingehängt. In der neuen Oberfläche (New UI, gui-v2) erscheint es noch
-  nicht; dort hilft die optionale Weboberfläche weiter unten.
 - Root-Zugang per SSH.
+- Wo das Menü erscheint, hängt von Oberfläche und Firmware ab:
+
+| Oberfläche | Menü | Touch-Display | Remote Console / VRM |
+|---|---|---|---|
+| Klassisch (gui-v1) | Einstellungen → Shelly-Zähler | ja | ja |
+| Neu (gui-v2 bis 1.4.0, ab Venus OS v3.70~45) | Einstellungen → Integrationen → UI Plugins | ja | nein, Victron lädt Plugins dort nur am Gerät |
+| Neu (gui-v2 ab 1.4.1) | Einstellungen → Integrationen → UI Plugins | ja | laut Victron ja |
+
+Victron hat den Plugin-Weg der neuen Oberfläche mehrfach umgebaut und bezeichnet ihn noch
+nicht als offiziell freigegeben. Deshalb liegen zwei Fassungen des Plugins bei; die
+Oberfläche lädt die zu ihrer Version passende. Unabhängig von jeder Oberfläche und
+Firmware funktioniert nur die optionale Weboberfläche weiter unten.
 
 ## Installation
 
@@ -54,8 +62,13 @@ bash /data/dbus-shelly-multi/install.sh
 rm -r /tmp/dbus-shelly-multi.zip /tmp/dbus-shelly-multi-smartmeter-main
 ```
 
-Die Oberfläche des GX-Geräts startet dabei einmal neu. Danach gibt es ganz unten in den
-Einstellungen den Punkt **Shelly-Zähler**.
+Die Oberfläche des GX-Geräts startet dabei einmal neu. Danach gibt es in der klassischen
+Oberfläche ganz unten in den Einstellungen den Punkt **Shelly-Zähler**, in der neuen
+Oberfläche den Eintrag unter **Einstellungen → Integrationen → UI Plugins**.
+
+Sehr neue Firmware verwaltet Plugins über Victrons App-Verwaltung (`vam`). Dafür liegt
+das fertige Paket `dist/VoelkSolar.gxa` bei: `vam add /data/dbus-shelly-multi/dist/VoelkSolar.gxa`,
+danach `vam enable VoelkSolar`. Der Treiber selbst wird weiterhin mit `install.sh` eingerichtet.
 
 Ein Update läuft genauso; die eigene Konfiguration (`config.json`, `state.json`) bleibt
 erhalten. Anschließend `/data/dbus-shelly-multi/restart.sh` ausführen.
@@ -63,9 +76,9 @@ erhalten. Anschließend `/data/dbus-shelly-multi/restart.sh` ausführen.
 ## Einrichtung im GX-Menü
 
 Die klassische Oberfläche wählt einen Eintrag mit dem ersten Antippen aus und öffnet ihn
-mit dem zweiten.
+mit dem zweiten. In der neuen Oberfläche sind die Seiten gleich aufgebaut.
 
-1. **Einstellungen → Shelly-Zähler → Shelly 1**: IP-Adresse eintragen, „Verbindung testen“
+1. **Shelly-Zähler → Shelly 1**: IP-Adresse eintragen, „Verbindung testen“
    drücken, bei Bedarf Name, Messart und Vorzeichen einstellen.
 2. **Virtueller Zähler 1**: Rolle wählen und für jeden Shelly festlegen, ob er addiert,
    abgezogen oder nicht berücksichtigt wird.
@@ -105,12 +118,15 @@ Weitere Hinweise:
   Der Eintrag lädt die Seiten erst beim Öffnen, das übrige Einstellungsmenü hängt nicht
   von den Dateien dieses Treibers ab.
 - Der Treiber stellt für das Menü den D-Bus-Dienst `com.victronenergy.shellymulti` bereit.
+- Das Plugin der neuen Oberfläche wird über `/data/apps/enabled/dbus-shelly-multi` eingebunden.
+  Die Quelltexte der Seiten liegen in `gui-v2-src/`, übersetzt mit Victrons
+  `gui-v2-plugin-compiler.py` nach `gx-app/gui-v2/`.
 - Testbetrieb ohne Venus OS: `python3 dbus-shelly-multi.py --no-dbus`
 
 ## Optionale Weboberfläche
 
 Zusätzlich zum GX-Menü gibt es eine Weboberfläche. Sie ist ab Werk ausgeschaltet und
-funktioniert unabhängig von der GX-Oberfläche, also auch mit der neuen Oberfläche (gui-v2).
+funktioniert unabhängig von Oberfläche und Firmware-Version.
 Zum Einschalten in `/data/dbus-shelly-multi/config.json` unter `settings` den Wert
 `"http_port": 8088` setzen und den Dienst neu starten, dann `http://<IP des GX-Geräts>:8088`
 öffnen. Ohne dort gesetztes Passwort kann jeder im Netzwerk die Seite bedienen.
@@ -127,7 +143,8 @@ Zum Einschalten in `/data/dbus-shelly-multi/config.json` unter `settings` den We
 
 Der Treiber ist mit simulierten Shellys und Victrons `velib_python` auf einem Test-D-Bus
 geprüft, einschließlich der Bedienung über den D-Bus-Dienst des Menüs. Die Menüseiten der
-klassischen Oberfläche sind auf Syntax geprüft, aber noch nicht auf einem GX-Gerät gelaufen.
+klassischen und der neuen Oberfläche sind auf Syntax geprüft und mit Victrons Compiler
+übersetzt, aber noch nicht auf einem GX-Gerät gelaufen.
 Rückmeldungen aus echten Anlagen sind willkommen, am besten als Issue.
 
 ## Lizenz und Haftung
