@@ -9,6 +9,8 @@ AC-Last erscheinen. Eingerichtet wird alles direkt im Menü des GX-Geräts, in d
 klassischen wie in der neuen Oberfläche. Es muss keine Datei von Hand bearbeitet werden,
 IP-Adressen und Zuordnungen sind nirgends fest im Code hinterlegt.
 
+**Ausführliche Schritt-für-Schritt-Anleitung: [ANLEITUNG.md](ANLEITUNG.md)**
+
 ## Wofür ist das gut?
 
 - Der Hausanschluss wird nicht an einer Stelle gemessen, sondern an mehreren
