@@ -4,7 +4,8 @@
 dbus-shelly-multi  -  mehrere Shelly-Energiezaehler fuer Victron Venus OS
 
  * beliebig viele Shelly-Zaehler (Gen1 3EM/EM, Gen2/Gen3 Pro 3EM, Pro EM, 3EM-63 ...)
- * Verwaltung ueber eine Weboberflaeche (http://<GX-IP>:8088), nichts ist hart kodiert
+ * Verwaltung im Menue des GX-Geraets (Einstellungen -> Shelly-Zaehler), nichts ist hart kodiert
+ * optional zusaetzlich eine Weboberflaeche ("http_port" in config.json)
  * virtuelle Zaehler, die mehrere Shellys vorzeichenrichtig addieren und als
    Netzzaehler / PV-Wechselrichter / AC-Last auf dem D-Bus erscheinen
 
@@ -26,10 +27,12 @@ import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
+sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
+
 import requests
 from requests.auth import HTTPBasicAuth, HTTPDigestAuth
 
-VERSION = '1.1.0'
+VERSION = '1.2.0'
 BASE_DIR = os.path.dirname(os.path.realpath(__file__))
 CONFIG_FILE = os.path.join(BASE_DIR, 'config.json')
 STATE_FILE = os.path.join(BASE_DIR, 'state.json')
@@ -43,13 +46,15 @@ if not NO_DBUS:
     sys.path.insert(1, '/opt/victronenergy/dbus-systemcalc-py/ext/velib_python')
     from vedbus import VeDbusService
 
+import control  # noqa: E402  (Menue des GX-Geraets)
+
 log = logging.getLogger('shelly-multi')
 
 ROLES = ('grid', 'pvinverter', 'acload')
 DEFAULT_CONFIG = {
     'version': 1,
     'settings': {
-        'http_port': 8088,
+        'http_port': 0,            # 0 = Weboberflaeche aus (Bedienung im GX-Menue)
         'poll_interval_ms': 1000,
         'log_level': 'INFO',
         'ui_password_hash': '',
@@ -100,6 +105,21 @@ def _int(value, lo, hi, what):
     return v
 
 
+def _port(value):
+    v = _int(value, 0, 65535, 'Port')
+    if 0 < v < 1024:
+        raise ValueError('Port: 0 (aus) oder 1024 bis 65535')
+    return v
+
+
+def _slot(value):
+    try:
+        v = int(value)
+    except (TypeError, ValueError):
+        return None
+    return v if 0 <= v < 64 else None
+
+
 def _name(value, what):
     v = str(value or '').strip()
     if not v:
@@ -115,7 +135,7 @@ def validate_config(new, old):
     old_meters = {m['id']: m for m in old['meters']}
     s_in = new.get('settings') or {}
     settings = {
-        'http_port': _int(s_in.get('http_port', 8088), 1024, 65535, 'Port'),
+        'http_port': _port(s_in.get('http_port', 0)),
         'poll_interval_ms': _int(s_in.get('poll_interval_ms', 1000), 250, 60000, 'Abfrageintervall'),
         'log_level': s_in.get('log_level') if s_in.get('log_level') in ('DEBUG', 'INFO', 'WARNING', 'ERROR') else 'INFO',
         'ui_password_hash': old['settings'].get('ui_password_hash', ''),
@@ -155,7 +175,7 @@ def validate_config(new, old):
         if role != 'none':
             claim(publish['instance'], name)
         meters.append({
-            'id': mid, 'name': name, 'host': host,
+            'id': mid, 'slot': _slot(m.get('slot')), 'name': name, 'host': host,
             'username': str(m.get('username') or '')[:64],
             'password': str(password or '')[:128],
             'mode': mode,
@@ -191,7 +211,7 @@ def validate_config(new, old):
         if enabled:
             claim(inst, name)
         virtuals.append({
-            'id': vid, 'name': name, 'role': v['role'], 'instance': inst,
+            'id': vid, 'slot': _slot(v.get('slot')), 'name': name, 'role': v['role'], 'instance': inst,
             'position': _int(v.get('position', 0), 0, 2, name + ' - Position'),
             'on_fail': v.get('on_fail') if v.get('on_fail') in ('invalid', 'partial') else 'invalid',
             'enabled': enabled,
@@ -536,6 +556,52 @@ class DbusMeter:
         s['/Ac/Energy/Reverse'] = energy.get('r')
 
 
+class ControlBus:
+    """D-Bus-Dienst, ueber den das Menue des GX-Geraets den Treiber bedient."""
+
+    def __init__(self):
+        self.on_write = None
+        if NO_DBUS:
+            self.svc = DummyService()
+            return
+        self.bus = new_bus()
+        try:
+            self.svc = VeDbusService(control.SERVICE_NAME, bus=self.bus, register=False)
+            self._late = True
+        except TypeError:
+            self.svc = VeDbusService(control.SERVICE_NAME, bus=self.bus)
+            self._late = False
+        self.svc.add_path('/Mgmt/ProcessName', __file__)
+        self.svc.add_path('/Mgmt/ProcessVersion', '%s, Python %s' % (VERSION, platform.python_version()))
+        self.svc.add_path('/Mgmt/Connection', 'Shelly HTTP')
+        self.svc.add_path('/Version', VERSION)
+
+    def add(self, path, value, writeable=False):
+        if NO_DBUS:
+            self.svc[path] = value
+        elif writeable:
+            self.svc.add_path(path, value, writeable=True, onchangecallback=self._changed)
+        else:
+            self.svc.add_path(path, value)
+
+    def _changed(self, path, value):
+        try:
+            return bool(self.on_write(path, value))
+        except Exception:
+            log.exception('Menü: Fehler bei %s', path)
+            return False
+
+    def register(self):
+        if not NO_DBUS and self._late:
+            self.svc.register()
+
+    def __setitem__(self, path, value):
+        self.svc[path] = value
+
+    def __getitem__(self, path):
+        return self.svc[path]
+
+
 # --------------------------------------------------------------------------
 # Virtueller Zaehler
 # --------------------------------------------------------------------------
@@ -656,6 +722,15 @@ class App:
         for m in self.meters.values():
             m.start()
         log.info('%d Shelly-Zähler, %d virtuelle Zähler aktiv', len(self.meters), len(self.virtuals))
+        self.menu = None
+        self._ticks = 0
+
+    def start_menu(self, defer):
+        bus = ControlBus()
+        self.menu = control.MenuControl(self, bus, defer)
+        bus.on_write = self.menu.on_write
+        bus.register()
+        self.menu_bus = bus
 
     def tick(self):
         now = time.monotonic()
@@ -664,6 +739,12 @@ class App:
                 item.update(now)
             except Exception:
                 log.exception('Fehler beim Aktualisieren')
+        self._ticks += 1
+        if self.menu is not None and self._ticks % 2 == 0:
+            try:
+                self.menu.refresh()
+            except Exception:
+                log.exception('Fehler beim Aktualisieren des Menüs')
         return True
 
     def save_state(self):
@@ -804,6 +885,8 @@ def make_handler(app):
 
 def start_http(app):
     port = app.config['settings']['http_port']
+    if not port:
+        return
     try:
         server = ThreadingHTTPServer(('0.0.0.0', port), make_handler(app))
     except OSError as e:
@@ -824,6 +907,7 @@ def main():
         app = App()
         stop = threading.Event()
         app.quit = stop.set
+        app.start_menu(lambda fn: fn())
         signal.signal(signal.SIGTERM, lambda *a: stop.set())
         start_http(app)
         n = 0
@@ -841,6 +925,13 @@ def main():
         app = App()
         loop = GLib.MainLoop()
         app.quit = lambda: GLib.idle_add(loop.quit)
+
+        def defer(fn):
+            def once():
+                fn()
+                return False
+            GLib.idle_add(once)
+        app.start_menu(defer)
         start_http(app)
         app.tick_ms = min(tick_ms, max(250, int(app.interval * 1000)))
         GLib.timeout_add(app.tick_ms, app.tick)

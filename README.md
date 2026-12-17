@@ -3,14 +3,11 @@
 **Mehrere Shelly-Energiezähler für Victron Venus OS (Cerbo GX, Ekrano GX, Raspberry Pi) –
 ein Projekt von [Völk-Solar](https://voelk-solar.de).**
 
-Der Treiber liest beliebig viele Shelly-Zähler im Netzwerk aus und rechnet sie zu
+Der Treiber liest mehrere Shelly-Zähler im Netzwerk aus und rechnet sie zu
 **virtuellen Zählern** zusammen, die im GX-Gerät als Netzzähler, PV-Wechselrichter oder
-AC-Last erscheinen. Eingerichtet wird alles über eine Weboberfläche. Es muss keine Datei
-von Hand bearbeitet werden, IP-Adressen und Zuordnungen sind nirgends fest im Code hinterlegt.
-
-![Übersicht der Weboberfläche mit zwei virtuellen Zählern und drei Shellys](docs/uebersicht.png)
-
-*Weboberfläche mit Beispieldaten: oben die virtuellen Zähler, darunter die einzelnen Shellys mit Live-Werten.*
+AC-Last erscheinen. Eingerichtet wird alles direkt im Menü des GX-Geräts unter
+**Einstellungen → Shelly-Zähler**. Es muss keine Datei von Hand bearbeitet werden,
+IP-Adressen und Zuordnungen sind nirgends fest im Code hinterlegt.
 
 ## Wofür ist das gut?
 
@@ -23,19 +20,26 @@ von Hand bearbeitet werden, IP-Adressen und Zuordnungen sind nirgends fest im Co
 
 ## Funktionen
 
-- Beliebig viele Shellys, Verwaltung im Browser unter `http://<IP des GX-Geräts>:8088`
-- „Verbindung testen“ erkennt Modell und Messkanäle
+- Bis zu 8 Shellys und 4 virtuelle Zähler, einstellbar im GX-Menü
+  (Touch-Display, Remote Console und VRM)
+- „Verbindung testen“ zeigt Modell und Messkanäle des Shelly
 - Unterstützte Geräte:
   - Gen2/Gen3 dreiphasig: Shelly Pro 3EM, Shelly 3EM-63
   - Gen2/Gen3 mit Einzelkanälen: Shelly Pro EM, Pro 3EM im Monophase-Profil
   - Gen1: Shelly 3EM, Shelly EM
-- Beliebig viele virtuelle Zähler mit Rolle Netzzähler, PV-Wechselrichter oder AC-Last
+- Virtuelle Zähler mit Rolle Netzzähler, PV-Wechselrichter oder AC-Last
 - Vorzeichen je Shelly umkehrbar (Stromwandler verkehrt herum montiert)
 - Jeder Shelly kann zusätzlich als eigenes Gerät im GX erscheinen
 - Eigene kWh-Zählung der virtuellen Zähler (saldierend), übersteht Neustarts
 - Passwortgeschützte Shellys (Digest bei Gen2/Gen3, Basic bei Gen1)
-- Optionales Passwort für die Weboberfläche
 - Übersteht Firmware-Updates des GX-Geräts (`/data/rc.local`)
+
+## Voraussetzungen
+
+- Venus OS mit der **klassischen Oberfläche** (Classic UI, gui-v1). Das Menü wird dort in
+  die Einstellungen eingehängt. In der neuen Oberfläche (New UI, gui-v2) erscheint es noch
+  nicht; dort hilft die optionale Weboberfläche weiter unten.
+- Root-Zugang per SSH.
 
 ## Installation
 
@@ -43,29 +47,33 @@ Per SSH als `root` auf dem GX-Gerät:
 
 ```
 wget https://github.com/Voelk-IT/dbus-shelly-multi-smartmeter/archive/refs/heads/main.zip -O /tmp/dbus-shelly-multi.zip
-unzip /tmp/dbus-shelly-multi.zip -d /tmp
+unzip -o /tmp/dbus-shelly-multi.zip -d /tmp
 mkdir -p /data/dbus-shelly-multi
 cp -r /tmp/dbus-shelly-multi-smartmeter-main/* /data/dbus-shelly-multi/
 bash /data/dbus-shelly-multi/install.sh
 rm -r /tmp/dbus-shelly-multi.zip /tmp/dbus-shelly-multi-smartmeter-main
 ```
 
-Danach im Browser `http://<IP des GX-Geräts>:8088` öffnen.
+Die Oberfläche des GX-Geräts startet dabei einmal neu. Danach gibt es ganz unten in den
+Einstellungen den Punkt **Shelly-Zähler**.
 
 Ein Update läuft genauso; die eigene Konfiguration (`config.json`, `state.json`) bleibt
-dabei erhalten. Anschließend `/data/dbus-shelly-multi/restart.sh` ausführen.
+erhalten. Anschließend `/data/dbus-shelly-multi/restart.sh` ausführen.
 
-## Einrichtung
+## Einrichtung im GX-Menü
 
-1. **Shelly hinzufügen**: Name und IP-Adresse eintragen, „Verbindung testen“ drücken.
-2. **Virtuellen Zähler anlegen**: Rolle wählen und die Shellys ankreuzen, die addiert oder
-   abgezogen werden sollen.
-3. **Speichern und übernehmen**: schreibt die Konfiguration und startet den Dienst neu
-   (rund zwei Sekunden ohne Werte).
+Die klassische Oberfläche wählt einen Eintrag mit dem ersten Antippen aus und öffnet ihn
+mit dem zweiten.
 
-| Shelly hinzufügen | Virtuellen Zähler zusammenstellen |
-|---|---|
-| ![Dialog zum Hinzufügen eines Shelly mit Verbindungstest](docs/shelly-hinzufuegen.png) | ![Dialog für einen virtuellen Zähler mit Auswahl der Shellys und Vorzeichen](docs/virtueller-zaehler.png) |
+1. **Einstellungen → Shelly-Zähler → Shelly 1**: IP-Adresse eintragen, „Verbindung testen“
+   drücken, bei Bedarf Name, Messart und Vorzeichen einstellen.
+2. **Virtueller Zähler 1**: Rolle wählen und für jeden Shelly festlegen, ob er addiert,
+   abgezogen oder nicht berücksichtigt wird.
+3. Zurück auf der ersten Seite **Änderungen übernehmen** drücken. Erst dann wird gespeichert;
+   der Dienst startet neu und liefert rund zwei Sekunden keine Werte.
+
+Hinter jedem Eintrag steht der aktuelle Zustand: die Leistung in Watt, `frei`, `geändert`
+(noch nicht übernommen), `aus`, `offline` oder `abgemeldet`.
 
 ## Verwendung mit ESS
 
@@ -74,8 +82,7 @@ Ein virtueller Zähler mit Rolle „Netzzähler“ kann als externer Zähler fü
 
 - Antwortet ein Shelly länger als 5 Sekunden nicht, meldet sich der virtuelle Zähler vom
   D-Bus ab, so wie ein abgesteckter Victron-Zähler. Sobald alle Shellys wieder antworten,
-  meldet er sich von selbst wieder an. Für ESS die Einstellung „Zähler im GX abmelden“
-  beibehalten.
+  meldet er sich von selbst wieder an. Für ESS die Einstellung „Zähler abmelden“ beibehalten.
 - Die Werte kommen per HTTP-Abfrage und sind langsamer als ein verkabelter Victron-Zähler.
   Für ESS ein Abfrageintervall von 500 ms einstellen und die Shellys möglichst per LAN anbinden.
 - Das Verhalten der eigenen Anlage bei Zählerausfall vor dem Dauerbetrieb testen.
@@ -87,20 +94,40 @@ Ein virtueller Zähler mit Rolle „Netzzähler“ kann als externer Zähler fü
 |---|---|
 | Protokoll ansehen | `tail -f /var/log/dbus-shelly-multi/current \| tai64nlocal` |
 | Dienst neu starten | `/data/dbus-shelly-multi/restart.sh` |
-| Entfernen | `/data/dbus-shelly-multi/uninstall.sh` |
-| Port ändern | in der Oberfläche oder `"http_port"` in `config.json` |
+| Entfernen (stellt das Menü wieder her) | `/data/dbus-shelly-multi/uninstall.sh` |
 
 Weitere Hinweise:
 
-- Jede Geräte-Instanz darf im System nur einmal vorkommen. Die Oberfläche schlägt freie
-  Nummern ab 40 vor.
-- Das Oberflächen-Passwort wird per HTTP Basic übertragen, also unverschlüsselt im lokalen
-  Netz. Der Benutzername ist beliebig.
+- Jede Geräte-Instanz darf im System nur einmal vorkommen. Vorbelegt sind 40 bis 43 für die
+  virtuellen Zähler und 50 bis 57 für Shellys als eigenes Gerät.
+- Der Menüpunkt wird in `PageSettings.qml` der Oberfläche eingetragen. Nach einem
+  Firmware-Update trägt `install.sh` ihn beim nächsten Start von selbst wieder ein.
+  Der Eintrag lädt die Seiten erst beim Öffnen, das übrige Einstellungsmenü hängt nicht
+  von den Dateien dieses Treibers ab.
+- Der Treiber stellt für das Menü den D-Bus-Dienst `com.victronenergy.shellymulti` bereit.
 - Testbetrieb ohne Venus OS: `python3 dbus-shelly-multi.py --no-dbus`
+
+## Optionale Weboberfläche
+
+Zusätzlich zum GX-Menü gibt es eine Weboberfläche. Sie ist ab Werk ausgeschaltet und
+funktioniert unabhängig von der GX-Oberfläche, also auch mit der neuen Oberfläche (gui-v2).
+Zum Einschalten in `/data/dbus-shelly-multi/config.json` unter `settings` den Wert
+`"http_port": 8088` setzen und den Dienst neu starten, dann `http://<IP des GX-Geräts>:8088`
+öffnen. Ohne dort gesetztes Passwort kann jeder im Netzwerk die Seite bedienen.
+
+![Weboberfläche mit zwei virtuellen Zählern und drei Shellys](docs/uebersicht.png)
+
+*Weboberfläche mit Beispieldaten.*
+
+| Shelly hinzufügen | Virtuellen Zähler zusammenstellen |
+|---|---|
+| ![Dialog zum Hinzufügen eines Shelly mit Verbindungstest](docs/shelly-hinzufuegen.png) | ![Dialog für einen virtuellen Zähler mit Auswahl der Shellys und Vorzeichen](docs/virtueller-zaehler.png) |
 
 ## Stand
 
-Getestet mit simulierten Shellys und Victrons `velib_python` auf einem Test-D-Bus.
+Der Treiber ist mit simulierten Shellys und Victrons `velib_python` auf einem Test-D-Bus
+geprüft, einschließlich der Bedienung über den D-Bus-Dienst des Menüs. Die Menüseiten der
+klassischen Oberfläche sind auf Syntax geprüft, aber noch nicht auf einem GX-Gerät gelaufen.
 Rückmeldungen aus echten Anlagen sind willkommen, am besten als Issue.
 
 ## Lizenz und Haftung

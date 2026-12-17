@@ -1,11 +1,20 @@
 #!/bin/bash
-# Stoppt den Dienst und entfernt den Autostart. Der Ordner selbst bleibt liegen.
+# Stoppt den Dienst, entfernt Menue und Autostart. Der Ordner selbst bleibt liegen.
 SCRIPT_DIR=$( cd -- "$( dirname -- "${BASH_SOURCE[0]}" )" &> /dev/null && pwd )
 DAEMON_NAME=${SCRIPT_DIR##*/}
+QML_DIR=/opt/victronenergy/gui/qml
 
 svc -d "/service/$DAEMON_NAME" "/service/$DAEMON_NAME/log" 2>/dev/null
 rm -f "/service/$DAEMON_NAME"
 pkill -f "supervise $DAEMON_NAME" 2>/dev/null
 pkill -f "$SCRIPT_DIR/dbus-shelly-multi.py" 2>/dev/null
 [ -f /data/rc.local ] && sed -i "\|$SCRIPT_DIR/install.sh|d" /data/rc.local
+
+if [ -f "$QML_DIR/PageSettings.qml" ] && grep -q "dbus-shelly-multi BEGIN" "$QML_DIR/PageSettings.qml"; then
+    [ -x /opt/victronenergy/swupdate-scripts/remount-rw.sh ] && /opt/victronenergy/swupdate-scripts/remount-rw.sh
+    python3 "$SCRIPT_DIR/menu-patch.py" remove "$QML_DIR/PageSettings.qml"
+    rm -f "$QML_DIR/PageSettingsShellyMulti.qml" "$QML_DIR/PageShellyMultiMeter.qml" \
+          "$QML_DIR/PageShellyMultiVirtual.qml" "$QML_DIR/PageSettings.qml.shellymulti-orig"
+    if [ -e /service/gui ]; then svc -t /service/gui; elif [ -e /service/start-gui ]; then svc -t /service/start-gui; fi
+fi
 echo "Deinstalliert."
