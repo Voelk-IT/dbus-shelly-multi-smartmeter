@@ -9,6 +9,8 @@ AC-Last erscheinen. Eingerichtet wird alles direkt im Menü des GX-Geräts, in d
 klassischen wie in der neuen Oberfläche. Es muss keine Datei von Hand bearbeitet werden,
 IP-Adressen und Zuordnungen sind nirgends fest im Code hinterlegt.
 
+![Geräteliste eines Cerbo GX mit dem virtuellen Shelly-Zähler](docs/gx-geraeteliste.png)
+
 **Ausführliche Schritt-für-Schritt-Anleitung: [ANLEITUNG.md](ANLEITUNG.md)**
 
 ## Wofür ist das gut?
@@ -87,12 +89,18 @@ mit dem zweiten. In der neuen Oberfläche sind die Seiten gleich aufgebaut.
 3. Zurück auf der ersten Seite **Änderungen übernehmen** drücken. Erst dann wird gespeichert;
    der Dienst startet neu und liefert rund zwei Sekunden keine Werte.
 
-| Übersicht | Shelly einrichten | Virtuellen Zähler zusammenstellen |
+| Eintrag in den Einstellungen | Shelly-Seite mit Verbindungstest | Virtueller Zähler in der Geräteliste |
 |---|---|---|
-| ![Menü Shelly-Zähler mit virtuellen Zählern und Shellys](docs/gx-menue-uebersicht.png) | ![Menüseite eines Shelly mit IP-Adresse, Verbindungstest und Messart](docs/gx-menue-shelly.png) | ![Menüseite eines virtuellen Zählers mit Auswahl der Shellys](docs/gx-menue-virtueller-zaehler.png) |
+| ![Einstellungsmenü des GX-Geräts mit dem Eintrag Shelly-Zähler](docs/gx-einstellungen.png) | ![Seite eines Shelly mit Name, IP-Adresse und Ergebnis des Verbindungstests](docs/gx-shelly-seite.png) | ![Geräteliste mit dem virtuellen Zähler und seiner aktuellen Leistung](docs/gx-geraeteliste.png) |
 
-*Schemadarstellung des Menüs in der klassischen Oberfläche mit Beispieldaten, gekürzt und
-keine Aufnahme vom Gerät. Auf dem GX-Gerät wird die Liste gescrollt.*
+*Aufnahmen aus der Remote Console eines Cerbo GX mit Venus OS v3.80~39 und einem Shelly 3EM.*
+
+| Übersicht | Virtuellen Zähler zusammenstellen |
+|---|---|
+| ![Menü Shelly-Zähler mit virtuellen Zählern und Shellys](docs/gx-menue-uebersicht.png) | ![Menüseite eines virtuellen Zählers mit Auswahl der Shellys](docs/gx-menue-virtueller-zaehler.png) |
+
+*Diese beiden Bilder sind Schemadarstellungen mit Beispieldaten, gekürzt und keine Aufnahmen
+vom Gerät. Auf dem GX-Gerät wird die Liste gescrollt.*
 
 Hinter jedem Eintrag steht der aktuelle Zustand: die Leistung in Watt, `frei`, `geändert`
 (noch nicht übernommen), `aus`, `offline` oder `abgemeldet`.

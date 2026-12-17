@@ -108,6 +108,8 @@ Was die Installation auf dem Gerät anlegt:
 1. Am GX-Gerät **Einstellungen** öffnen und ganz nach unten scrollen.
 2. Den Eintrag **Shelly-Zähler** markieren und **Öffnen** drücken.
 
+   ![Einstellungsmenü mit dem Eintrag Shelly-Zähler](docs/gx-einstellungen.png)
+
    In der klassischen Oberfläche markiert das erste Antippen eine Zeile, das zweite löst
    sie aus. Das gilt für alle Schaltflächen und Einträge in diesem Menü.
 3. Unter der Überschrift „Shelly-Zähler" den ersten freien Platz öffnen, z. B. **Shelly 1**.
@@ -130,6 +132,8 @@ Was die Installation auf dem Gerät anlegt:
 | **Diesen Shelly entfernen** | Leert den Platz und nimmt den Shelly aus allen virtuellen Zählern. |
 
 5. **Verbindung testen** drücken. Erst weitermachen, wenn dort Werte stehen.
+
+   ![Shelly-Seite mit Ergebnis des Verbindungstests](docs/gx-shelly-seite.png)
 
 **Vorzeichen prüfen:** Schalte einen größeren Verbraucher ein. Steigt die angezeigte Leistung,
 ist die Richtung richtig (positiv = Bezug). Fällt sie, „Vorzeichen umkehren" einschalten.
@@ -186,6 +190,8 @@ Mit **Änderungen verwerfen** setzt du alle noch nicht gespeicherten Eingaben zu
 **In der Geräteliste prüfen:** Zurück zur Startseite der Oberfläche (Device List). Dort steht
 der virtuelle Zähler mit seinem Namen und der aktuellen Leistung. Ein Netzzähler erscheint
 in der Regel außerdem in der Übersicht als Netz-Kachel.
+
+![Geräteliste mit dem virtuellen Zähler „Zaehler" und -13 W](docs/gx-geraeteliste.png)
 
 ## 7. Typische Aufbauten
 
