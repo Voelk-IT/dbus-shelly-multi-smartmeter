@@ -17,24 +17,37 @@ install_menu() {
         echo "Klassische Oberflaeche (gui-v1) nicht gefunden - Menue wird nicht eingebaut."
         return
     fi
-    local need=0
+    # Die klassische Oberflaeche gibt es mit Qt 4 ("import QtQuick 1.1") und, in neuerer
+    # Firmware, mit Qt 6 ("import QtQuick"). Die Seiten bekommen deshalb genau die
+    # import-Zeilen, die das Einstellungsmenue dieses Geraets selbst verwendet.
+    local tmp=/tmp/$DAEMON_NAME-qml
+    rm -rf "$tmp"; mkdir -p "$tmp"
+    local header
+    header=$(grep '^import ' "$QML_DIR/PageSettings.qml" | grep -v 'net.connman')
+    echo "$header" | grep -q 'as Utils' || header="$header
+import \"utils.js\" as Utils"
     for f in "$SCRIPT_DIR"/qml/*.qml; do
+        { echo "$header"; grep -v '^import ' "$f"; } > "$tmp/$(basename "$f")"
+    done
+
+    local need=0
+    for f in "$tmp"/*.qml; do
         cmp -s "$f" "$QML_DIR/$(basename "$f")" || need=1
     done
     grep -q "dbus-shelly-multi BEGIN" "$QML_DIR/PageSettings.qml" || need=1
-    [ $need -eq 0 ] && return
+    if [ $need -eq 0 ]; then rm -rf "$tmp"; return; fi
 
     # Das Systemlaufwerk ist ab Werk schreibgeschuetzt.
     if [ -x /opt/victronenergy/swupdate-scripts/remount-rw.sh ]; then
         /opt/victronenergy/swupdate-scripts/remount-rw.sh
     fi
-    if ! cp "$SCRIPT_DIR"/qml/*.qml "$QML_DIR/"; then
+    if ! cp "$tmp"/*.qml "$QML_DIR/"; then
         echo "Menue-Dateien konnten nicht kopiert werden - Menue wird nicht eingebaut."
         return
     fi
+    rm -rf "$tmp"
     [ -f "$QML_DIR/PageSettings.qml.shellymulti-orig" ] || cp "$QML_DIR/PageSettings.qml" "$QML_DIR/PageSettings.qml.shellymulti-orig"
     python3 "$SCRIPT_DIR/menu-patch.py" add "$QML_DIR/PageSettings.qml" || return
-
     RESTART_GUI=1
     echo "Klassische Oberflaeche: Einstellungen -> Shelly-Zaehler (ganz unten)"
 }
